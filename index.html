@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A/L Timer - Lochana OS</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --sidebar-width: 260px;
+            --primary-blue: #0071e3;
+            --text-dark: #1d1d1f;
+            --text-muted: #86868b;
+            --card-bg: #ffffff;
+            --border-color: #ededef;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(at 10% 10%, rgba(0, 113, 227, 0.05) 0px, transparent 50%),
+                radial-gradient(at 90% 90%, rgba(0, 113, 227, 0.03) 0px, transparent 50%);
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        .window-dots {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .dot-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .dot-red { background: #ff5f56; }
+        .dot-yellow { background: #ffbd2e; }
+        .dot-green { background: #27c93f; }
+
+        .brand {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0071e3, #00c6ff);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .profile-info h4 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .profile-info p {
+            margin: 3px 0 0 0;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .nav-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-item {
+            padding: 12px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            user-select: none;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(0, 0, 0, 0.04);
+            color: var(--text-dark);
+        }
+
+        .nav-item.active {
+            background-color: var(--primary-blue);
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0, 113, 227, 0.25);
+        }
+
+        /* Main Content Styling */
+        .main-content {
+            flex: 1;
+            padding: 30px 40px;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+
+        .tab-pane {
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .top-banner {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px 24px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .banner-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .live-time {
+            font-size: 36px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -1px;
+        }
+
+        .live-date {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .countdown-container {
+            text-align: right;
+            border-left: 1px solid var(--border-color);
+            padding-left: 24px;
+        }
+
+        .countdown-title {
+            color: var(--primary-blue);
+        }
+
+        .countdown-numbers {
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--primary-blue);
+            font-variant-numeric: tabular-nums;
+            display: flex;
+            gap: 12px;
+        }
+
+        .countdown-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .countdown-value {
+            line-height: 1.1;
+        }
+
+        .countdown-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        /* Task Container Card */
+        .task-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .card-header h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .card-header p {
+            margin: 4px 0 16px 0;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .stats-pills {
+            display: flex;
+            gap: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .stat-badge {
+            background: #f1f1f5;
+            padding: 6px 14px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stat-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--primary-blue);
+        }
+
+        /* Form Layout */
+        .task-form {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr 0.6fr 0.6fr auto;
+            gap: 14px;
+            align-items: flex-end;
+            margin-top: 16px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .input-group label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .input-group input, .input-group select {
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 1px solid #dcdce0;
+            font-size: 13.5px;
+            background-color: #fbfbfd;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: var(--primary-blue);
+            background-color: white;
+        }
+
+        .add-btn {
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            height: 41px;
+        }
+
+        .add-btn:hover { opacity: 0.9; }
+
+        .btn-danger {
+            background-color: #ff3b30;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-success {
+            background-color: #34c759;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            border: 2px dashed #e5e5ea;
+            border-radius: 16px;
+            margin-top: 20px;
+        }
+
+        .empty-state .emoji { font-size: 36px; margin-bottom: 10px; }
+        .empty-state h3 { margin: 0; font-size: 17px; font-weight: 600; }
+        .empty-state p { margin: 6px 0 0 0; font-size: 13px; color: var(--text-muted); }
+
+        /* Table Styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            text-align: left;
+            padding: 14px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+        th {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+        .badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            background: #e5f0fa;
+            color: var(--primary-blue);
+        }
+
+        /* Charts */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .chart-box {
+            background: #fbfbfd;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .bar-container {
+            height: 140px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .bar-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .bar {
+            width: 50px;
+            border-radius: 8px 8px 0 0;
+            transition: height 0.4s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="window-dots">
+            <div class="dot-btn dot-red"></div>
+            <div class="dot-btn dot-yellow"></div>
+            <div class="dot-btn dot-green"></div>
+        </div>
+        <div class="brand">MATHS • PHYS • ICT</div>
+
+        <div class="user-profile">
+            <div class="avatar">LP</div>
+            <div class="profile-info">
+                <h4>Lochana Perera</h4>
+                <p>2027 A/L Physical Science</p>
+            </div>
+        </div>
+
+        <ul class="nav-list">
+            <li class="nav-item active" onclick="switchTab('today', this)">🎯 Today's Cards / අද කාර්යයන්</li>
+            <li class="nav-item" onclick="switchTab('timetable', this)">📅 Time Table / කාලසටහන</li>
+            <li class="nav-item" onclick="switchTab('history', this)">📜 History Log / ඉතිහාසය</li>
+            <li class="nav-item" onclick="switchTab('charts', this)">📊 Time Charts / කාල විශ්ලේෂණය</li>
+            <li class="nav-item" onclick="switchTab('plan', this)">🚀 2027 A/L Plan / විභාග සැලැස්ම</li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        
+        <!-- Live Clock & Countdown Banner (Always Visible) -->
+        <div class="top-banner">
+            <div class="banner-section">
+                <span class="label">LIVE TIME / වත්මන් වේලාව</span>
+                <div class="live-time" id="live-time">00:00:00 AM</div>
+                <div class="live-date" id="live-date">Loading date...</div>
+            </div>
+
+            <div class="banner-section countdown-container">
+                <span class="label countdown-title">● 2027 G.C.E. A/L COUNTDOWN (AUG 3, 2027)</span>
+                <div class="countdown-numbers">
+                    <div class="countdown-unit">
+                        <span class="countdown-value" id="days">000</span>
+                        <span class="countdown-label">DAYS</span>
+                    </div>
+                    <span>:</span>
+                    <div class="countdown-unit">
+                        <span class="countdown-value" id="hours">00</span>
+                        <span class="countdown-label">HRS</span>
+                    </div>
+                    <span>:</span>
+                    <div class="countdown-unit">
+                        <span class="countdown-value" id="mins">00</span>
+                        <span class="countdown-label">MIN</span>
+                    </div>
+                    <span>:</span>
+                    <div class="countdown-unit">
+                        <span class="countdown-value" id="secs">00</span>
+                        <span class="countdown-label">SEC</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 1: Today's Cards -->
+        <div id="today" class="tab-pane active">
+            <div class="task-card">
+                <div class="card-header">
+                    <div>
+                        <h2>Today's Study Cards / අද කාර්යයන්</h2>
+                        <p>Add custom-duration tasks for Combined Maths, Physics, and ICT.</p>
+                    </div>
+                    <div class="stats-pills">
+                        <div class="stat-badge">LOGGED <span id="logged-time">00:00:00</span></div>
+                        <div class="stat-badge"><span class="dot"></span>DONE <span id="done-count">0/0</span></div>
+                    </div>
+                </div>
+
+                <form class="task-form" onsubmit="event.preventDefault(); addTask();">
+                    <div class="input-group">
+                        <label for="task-title">TASK TITLE / කාර්යය</label>
+                        <input type="text" id="task-title" placeholder="e.g., Integration Past Paper 2023" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="task-subject">SUBJECT / විෂය</label>
+                        <select id="task-subject">
+                            <option value="Combined Maths">Combined Maths / සංයුක්ත ගණිතය</option>
+                            <option value="Physics">Physics / භෞතික විද්‍යාව</option>
+                            <option value="ICT">ICT / තොරතුරු තාක්ෂණය</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="task-hours">HOURS / පැය</label>
+                        <input type="number" id="task-hours" value="1" min="0" max="24">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="task-mins">MINS / මිනිත්තු</label>
+                        <input type="number" id="task-mins" value="0" min="0" max="59">
+                    </div>
+
+                    <button type="submit" class="add-btn">+ Add Card</button>
+                </form>
+            </div>
+
+            <div class="empty-state" id="empty-state">
+                <div class="emoji">✨</div>
+                <h3>Clean Slate! No Tasks Yet</h3>
+                <p>Add your first study card above with a custom timer to get started.</p>
+            </div>
+
+            <div id="tasks-container"></div>
+        </div>
+
+        <!-- TAB 2: Time Table -->
+        <div id="timetable" class="tab-pane">
+            <div class="task-card">
+                <div class="card-header">
+                    <div>
+                        <h2>Weekly Time Table / සතිපතා කාලසටහන</h2>
+                        <p>ඔයාගේ සාමාන්‍ය දෛනික අධ්‍යයන කාලසටහන මෙතැනින් කෙලින්ම Today's Cards වලට දාන්න පුළුවන්.</p>
+                    </div>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>වේලාව (Time)</th>
+                            <th>විෂය (Subject)</th>
+                            <th>කාර්යය (Task)</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>05:00 AM - 07:00 AM</td>
+                            <td><span class="badge">Combined Maths</span></td>
+                            <td>Pure Maths Practice & Past Papers</td>
+                            <td><button class="add-btn" style="padding: 6px 12px; height: auto; font-size: 12px;" onclick="quickAdd('Pure Maths Practice', 'Combined Maths', 2, 0)">+ Load Card</button></td>
+                        </tr>
+                        <tr>
+                            <td>08:00 AM - 10:00 AM</td>
+                            <td><span class="badge">Physics</span></td>
+                            <td>Theory Revision & Structured Questions</td>
+                            <td><button class="add-btn" style="padding: 6px 12px; height: auto; font-size: 12px;" onclick="quickAdd('Physics Theory Revision', 'Physics', 2, 0)">+ Load Card</button></td>
+                        </tr>
+                        <tr>
+                            <td>04:00 PM - 06:00 PM</td>
+                            <td><span class="badge">ICT</span></td>
+                            <td>Python Programming / Networking</td>
+                            <td><button class="add-btn" style="padding: 6px 12px; height: auto; font-size: 12px;" onclick="quickAdd('ICT Python / Theory', 'ICT', 2, 0)">+ Load Card</button></td>
+                        </tr>
+                        <tr>
+                            <td>08:00 PM - 10:30 PM</td>
+                            <td><span class="badge">Combined Maths</span></td>
+                            <td>Applied Maths Problems</td>
+                            <td><button class="add-btn" style="padding: 6px 12px; height: auto; font-size: 12px;" onclick="quickAdd('Applied Maths Problems', 'Combined Maths', 2, 30)">+ Load Card</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 3: History Log -->
+        <div id="history" class="tab-pane">
+            <div class="task-card">
+                <div class="card-header">
+                    <div>
+                        <h2>History Log / ඉතිහාසය</h2>
+                        <p>ඔයා සම්පූර්ණ කරපු සියලුම අධ්‍යයන කාර්යයන් මෙතැන සේව් වෙලා තියෙනවා.</p>
+                    </div>
+                    <button class="btn-danger" onclick="clearHistory()">Clear All / සියල්ල මකන්න</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>දිනය (Date)</th>
+                            <th>කාර්යය (Task)</th>
+                            <th>විෂය (Subject)</th>
+                            <th>කාලය (Duration)</th>
+                            <th>තත්වය (Status)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-tbody">
+                        <!-- Dynamic Content -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 4: Time Charts -->
+        <div id="charts" class="tab-pane">
+            <div class="task-card">
+                <div class="card-header">
+                    <div>
+                        <h2>Time Charts / කාල විශ්ලේෂණය</h2>
+                        <p>විෂයන් 3 ට ඔයා වෙන් කරපු මුළු අධ්‍යයන කාලය (History Log එක මත පදනම්ව).</p>
+                    </div>
+                </div>
+                <div class="chart-grid">
+                    <div class="chart-box">
+                        <div class="label">Combined Maths</div>
+                        <h2 id="stat-maths" style="color: #0071e3; margin: 8px 0 0 0;">0h 0m</h2>
+                    </div>
+                    <div class="chart-box">
+                        <div class="label">Physics</div>
+                        <h2 id="stat-physics" style="color: #af52de; margin: 8px 0 0 0;">0h 0m</h2>
+                    </div>
+                    <div class="chart-box">
+                        <div class="label">ICT</div>
+                        <h2 id="stat-ict" style="color: #34c759; margin: 8px 0 0 0;">0h 0m</h2>
+                    </div>
+                </div>
+
+                <div class="bar-container">
+                    <div class="bar-wrap">
+                        <div class="bar" id="bar-maths" style="background: #0071e3; height: 10px;"></div>
+                        <span style="font-size: 12px; font-weight: 600;">Maths</span>
+                    </div>
+                    <div class="bar-wrap">
+                        <div class="bar" id="bar-physics" style="background: #af52de; height: 10px;"></div>
+                        <span style="font-size: 12px; font-weight: 600;">Physics</span>
+                    </div>
+                    <div class="bar-wrap">
+                        <div class="bar" id="bar-ict" style="background: #34c759; height: 10px;"></div>
+                        <span style="font-size: 12px; font-weight: 600;">ICT</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: 2027 A/L Plan -->
+        <div id="plan" class="tab-pane">
+            <div class="task-card">
+                <div class="card-header">
+                    <div>
+                        <h2>2027 A/L Plan / විභාග සැලැස්ම</h2>
+                        <p>2027 අගෝස්තු 3 ඉලක්කය කරා යන සාර්ථක සැලැස්ම.</p>
+                    </div>
+                </div>
+                <div style="display: grid; gap: 12px; margin-top: 10px;">
+                    <div style="padding: 16px; background: #f1f7fe; border-left: 4px solid #0071e3; border-radius: 8px;">
+                        <strong>Combined Mathematics:</strong> Pure සහ Applied ගණන් දිනපතා පැය 2-3 ක් අනිවාර්යයෙන් හදන්න.
+                    </div>
+                    <div style="padding: 16px; background: #f9f1fe; border-left: 4px solid #af52de; border-radius: 8px;">
+                        <strong>Physics:</strong> සතියකට අවම වශයෙන් Structured Essay 2 ක් සහ Essay 2 ක් ලියන්න.
+                    </div>
+                    <div style="padding: 16px; background: #f1fef4; border-left: 4px solid #34c759; border-radius: 8px;">
+                        <strong>ICT:</strong> Python කෝඩින් සහ Theory පාඩම් කෙටි සටහන් (Short Notes) මගින් නිතර මතක් කරගන්න.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Tab Switching Function (FIXED)
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.tab-pane').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            element.classList.add('active');
+
+            if (tabId === 'history') renderHistory();
+            if (tabId === 'charts') renderCharts();
+        }
+
+        // Live Clock & Date
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-time').textContent = now.toLocaleTimeString('en-US', { hour12: true });
+            const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('live-date').textContent = now.toLocaleDateString('en-US', dateOptions);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // A/L Countdown Logic
+        function updateCountdown() {
+            const targetDate = new Date('2027-08-03T00:00:00').getTime();
+            const now = new Date().getTime();
+            const diff = targetDate - now;
+
+            if (diff > 0) {
+                document.getElementById('days').textContent = String(Math.floor(diff / (1000 * 60 * 60 * 24))).padStart(3, '0');
+                document.getElementById('hours').textContent = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
+                document.getElementById('mins').textContent = String(Math.floor((diff / 1000 / 60) % 60)).padStart(2, '0');
+                document.getElementById('secs').textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+            }
+        }
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // Task & Timer Management
+        let tasks = [];
+        let historyData = JSON.parse(localStorage.getItem('lochana_os_history') || '[]');
+        let timerIntervals = {};
+
+        function addTask() {
+            const title = document.getElementById('task-title').value.trim();
+            const subject = document.getElementById('task-subject').value;
+            const hours = parseInt(document.getElementById('task-hours').value) || 0;
+            const mins = parseInt(document.getElementById('task-mins').value) || 0;
+
+            if (!title || (hours === 0 && mins === 0)) {
+                alert('කරුණාකර කාර්යයේ නම සහ කාලය ඇතුළත් කරන්න.');
+                return;
+            }
+
+            const totalSecs = (hours * 3600) + (mins * 60);
+            const task = {
+                id: Date.now(),
+                title,
+                subject,
+                totalSecs,
+                remainingSecs: totalSecs,
+                running: false,
+                completed: false
+            };
+
+            tasks.push(task);
+            document.getElementById('task-title').value = '';
+            renderTasks();
+        }
+
+        function quickAdd(title, subject, hours, mins) {
+            const totalSecs = (hours * 3600) + (mins * 60);
+            tasks.push({
+                id: Date.now(),
+                title,
+                subject,
+                totalSecs,
+                remainingSecs: totalSecs,
+                running: false,
+                completed: false
+            });
+            renderTasks();
+            switchTab('today', document.querySelectorAll('.nav-item')[0]);
+        }
+
+        function formatTime(secs) {
+            const h = Math.floor(secs / 3600);
+            const m = Math.floor((secs % 3600) / 60);
+            const s = secs % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('tasks-container');
+            const emptyState = document.getElementById('empty-state');
+            
+            if (tasks.length === 0) {
+                emptyState.style.display = 'block';
+                container.innerHTML = '';
+            } else {
+                emptyState.style.display = 'none';
+                container.innerHTML = tasks.map(t => `
+                    <div class="task-card" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <span class="badge">${t.subject}</span>
+                            <h3 style="margin: 8px 0 4px 0;">${t.title}</h3>
+                            <span style="font-size: 13px; color: var(--text-muted); font-weight: 600;">
+                                Target: ${formatTime(t.totalSecs)}
+                            </span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 16px;">
+                            <div style="font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: ${t.completed ? '#34c759' : 'var(--primary-blue)'};">
+                                ${formatTime(t.remainingSecs)}
+                            </div>
+                            ${!t.completed ? `
+                                <button class="add-btn" style="height: auto; padding: 8px 16px;" onclick="toggleTimer(${t.id})">
+                                    ${t.running ? 'Pause' : 'Start'}
+                                </button>
+                                <button class="btn-success" onclick="completeTask(${t.id})">Done ✓</button>
+                            ` : `<span style="color: #34c759; font-weight: 700;">Completed</span>`}
+                            <button class="btn-danger" onclick="deleteTask(${t.id})">🗑</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            updateStats();
+        }
+
+        function toggleTimer(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task || task.completed) return;
+
+            if (task.running) {
+                clearInterval(timerIntervals[id]);
+                task.running = false;
+            } else {
+                task.running = true;
+                timerIntervals[id] = setInterval(() => {
+                    if (task.remainingSecs > 0) {
+                        task.remainingSecs--;
+                        renderTasks();
+                    } else {
+                        completeTask(id);
+                    }
+                }, 1000);
+            }
+            renderTasks();
+        }
+
+        function completeTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task || task.completed) return;
+
+            clearInterval(timerIntervals[id]);
+            task.running = false;
+            task.completed = true;
+
+            const spentSecs = task.totalSecs - task.remainingSecs || task.totalSecs;
+            historyData.unshift({
+                date: new Date().toLocaleDateString(),
+                title: task.title,
+                subject: task.subject,
+                seconds: spentSecs,
+                status: 'Completed'
+            });
+            localStorage.setItem('lochana_os_history', JSON.stringify(historyData));
+            renderTasks();
+        }
+
+        function deleteTask(id) {
+            clearInterval(timerIntervals[id]);
+            tasks = tasks.filter(t => t.id !== id);
+            renderTasks();
+        }
+
+        function updateStats() {
+            const doneCount = tasks.filter(t => t.completed).length;
+            document.getElementById('done-count').textContent = `${doneCount}/${tasks.length}`;
+            
+            const totalLogged = historyData.reduce((sum, item) => sum + item.seconds, 0);
+            document.getElementById('logged-time').textContent = formatTime(totalLogged);
+        }
+
+        function renderHistory() {
+            const tbody = document.getElementById('history-tbody');
+            if (historyData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--text-muted);">තවමත් ඉතිහාස දත්ත කිසිවක් නැත.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = historyData.map(item => `
+                <tr>
+                    <td>${item.date}</td>
+                    <td><strong>${item.title}</strong></td>
+                    <td><span class="badge">${item.subject}</span></td>
+                    <td>${formatTime(item.seconds)}</td>
+                    <td style="color:#34c759; font-weight:600;">${item.status}</td>
+                </tr>
+            `).join('');
+        }
+
+        function clearHistory() {
+            if (confirm('සියලුම History දත්ත මකා දැමීමට අවශ්‍යද?')) {
+                historyData = [];
+                localStorage.removeItem('lochana_os_history');
+                renderHistory();
+                updateStats();
+            }
+        }
+
+        function renderCharts() {
+            const totals = { 'Combined Maths': 0, 'Physics': 0, 'ICT': 0 };
+            historyData.forEach(item => {
+                if (totals[item.subject] !== undefined) {
+                    totals[item.subject] += item.seconds;
+                }
+            });
+
+            const fmt = (s) => `${Math.floor(s/3600)}h ${Math.floor((s%3600)/60)}m`;
+            document.getElementById('stat-maths').textContent = fmt(totals['Combined Maths']);
+            document.getElementById('stat-physics').textContent = fmt(totals['Physics']);
+            document.getElementById('stat-ict').textContent = fmt(totals['ICT']);
+
+            const maxVal = Math.max(totals['Combined Maths'], totals['Physics'], totals['ICT'], 60);
+            document.getElementById('bar-maths').style.height = `${Math.max(10, (totals['Combined Maths']/maxVal)*120)}px`;
+            document.getElementById('bar-physics').style.height = `${Math.max(10, (totals['Physics']/maxVal)*120)}px`;
+            document.getElementById('bar-ict').style.height = `${Math.max(10, (totals['ICT']/maxVal)*120)}px`;
+        }
+
+        updateStats();
+    </script>
+</body>
+</html>
